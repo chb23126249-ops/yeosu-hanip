@@ -78,28 +78,75 @@
 <p id="status" role="status" class="visually-hidden"></p>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-// 예시 데이터: 가게 이름·좌표는 시연용. 실제 가게가 정해지면 이 부분만 바꾸면 됨.
+// 실제 가게 데이터. 좌표는 OpenStreetMap에서 찾은 위치이고, approx:true는 지도에 없어 대략 위치에 둔 가게
+// 리뷰는 실제로 모이기 전까지 0개 (가게 리뷰를 지어내지 않음)
 const REVIEW_MIN = 5; // 한 줄 요약을 보여 줄 최소 리뷰 수 (명세 12-6, 미정)
 const SALE = { name:'판매처 · 이순신광장', lat:34.7397, lng:127.7357 };
 const SALE_A = { name:'판매처 · 서시장 입구', lat:34.7412, lng:127.7296 };
+const SALE_K = { name:'판매처 · 교동시장 입구', lat:34.7392, lng:127.7303 };
+const st = (id, area, name, mainMenu, address, lat, lng, storageType, pic, more = {}) =>
+  ({ id, area, name, mainMenu, address, lat, lng, storageType, pic, oneLineReview:'', reviewCount:0, ...more });
 const STORES = [
-  { id:'store_001', pic:'mochi', name:'○○ 딸기모찌', area:'B', mainMenu:'딸기모찌', address:'여수시 동문동 진남관 앞 (예시)', lat:34.7411, lng:127.7373, storageType:'same_day', oneLineReview:'딸기가 큼직해서 한입에 다 못 먹어요. 오후엔 일찍 소진돼요.', reviewCount:12 },
-  { id:'store_002', pic:'cookie', name:'△△ 쿠키', area:'B', mainMenu:'유자 쿠키', address:'여수시 중앙동 골목 (예시)', lat:34.7399, lng:127.7397, storageType:'keep', oneLineReview:'유자 향이 진하고 선물 포장이 깔끔해요. 가게가 좁아 앉을 자리는 없어요.', reviewCount:8 },
-  { id:'store_003', pic:'icecream', name:'□□ 아이스크림', area:'B', mainMenu:'갓 아이스크림', address:'여수시 종화동 해양공원 쪽 (예시)', lat:34.7387, lng:127.7424, storageType:'same_day', oneLineReview:'', reviewCount:3 },
-  { id:'store_004', pic:'dried', name:'◇◇ 건어물', area:'A', mainMenu:'쥐포·멸치', address:'여수시 충무동 서시장 안 (예시)', lat:34.7422, lng:127.7281, storageType:'keep', oneLineReview:'쥐포가 두툼하고 짜지 않아요. 카드 결제는 안 되는 날이 있어요.', reviewCount:20 },
-  { id:'store_005', pic:'kimchi', name:'☆☆ 갓김치', area:'A', mainMenu:'돌산 갓김치', address:'여수시 충무동 서시장 동쪽 (예시)', lat:34.7409, lng:127.7311, storageType:'keep', oneLineReview:'톡 쏘는 맛이 제대로예요. 택배는 이틀쯤 걸려요.', reviewCount:9 },
-  { id:'store_006', pic:'banchan', name:'▽▽ 반찬', area:'A', mainMenu:'게장 반찬', address:'여수시 교동 교동시장 (예시)', lat:34.7383, lng:127.7305, storageType:'keep', oneLineReview:'양념게장이 달지 않고 밥도둑이에요. 주말엔 줄이 길어요.', reviewCount:6 },
+  st('store_001','B','여수당','바게트버거·쑥 초코파이','여수시 중앙로 (교동)',34.7399247,127.7353089,'same_day','bread'),
+  st('store_002','B','여수딸기모찌','딸기모찌','여수시 중앙로 (군자동)',34.7402428,127.7357682,'same_day','mochi'),
+  st('store_003','B','갓버터도나스','도넛','여수시 통제영5길 (군자동)',34.7409727,127.7358666,'same_day','donut'),
+  st('store_004','B','꼬북샌드','샌드 과자','여수시 통제영3길 (교동)',34.7406426,127.7348338,'keep','cookie'),
+  st('store_005','B','귀감','약과','여수시 동문로 (군자동)',34.7405,127.73649,'keep','cookie'),
+  st('store_006','B','노랑고래 찹쌀꽈배기','찹쌀꽈배기','여수시 진남상가길 (군자동)',34.7413,127.7358,'same_day','bread'),
+  st('store_007','B','여수 동백빵','동백꽃 모양 화과자','이순신광장 근처',34.7391,127.7366,'keep','camellia',{ approx:true }),
+  st('store_008','A','동춘족발','족발·머릿고기','여수시 서교2길 (서시장)',34.7415056,127.7287762,'same_day','jokbal'),
+  st('store_009','A','덕양곱창','곱창','여수시 서교6길 (서시장)',34.7420972,127.728576,'same_day','jokbal'),
+  st('store_010','A','친구네분식','분식·여름 콩국수','여수시 서교2길 (서시장)',34.7415107,127.7286175,'same_day','soup'),
+  st('store_011','A','로타리식당','게장백반','여수시 서교3길 (서시장)',34.7414129,127.7275172,'keep','banchan'),
+  st('store_012','A','개도집','서대회','여수시 남산북6길 (서교동)',34.7389861,127.7284871,'same_day','fish'),
+  st('store_013','A','여천방앗간','떡','서시장 안',34.7418,127.7291,'same_day','rice',{ approx:true }),
+  st('store_014','A','전·잡채 가게 (섭외 중)','전·잡채','서시장 안',34.7411,127.7283,'same_day','jeon',{ approx:true, recruit:true }),
+  st('store_015','A','갓김치 가게 (섭외 중)','돌산 갓김치','서시장 안',34.7419,127.728,'keep','kimchi',{ approx:true, recruit:true }),
+  st('store_016','A','건어물 가게 (섭외 중)','건어물','서시장 안',34.7423,127.7279,'keep','dried',{ approx:true, recruit:true }),
+  st('store_017','K','풍성식당','찰밥·죽','여수시 교동시장3길 (교동시장)',34.7398397,127.7297698,'same_day','rice'),
+  st('store_018','K','자봉식당','집반찬·젓갈','여수시 교동시장7길 2-4 (교동시장)',34.7384257,127.7308759,'same_day','kimchi'),
+  st('store_019','K','돌산식당','서대회무침·갈치조림','교동 일대',34.7389,127.7316,'same_day','fish',{ approx:true }),
+  st('store_020','K','정점순 게장백반','게장','교동 일대',34.7394,127.7323,'keep','banchan',{ approx:true }),
+  st('store_021','K','교동 장어골목','장어탕','교동 일대',34.7385,127.7319,'same_day','soup',{ approx:true }),
+  st('store_022','S','돌문어상회','돌문어','여수시 하멜로 78 (종화동)',34.737604,127.7471361,'same_day','octopus'),
 ];
 const SPOTS = [
   { id:'spot_photo_01', name:'종포해양공원 포토 스팟', lat:34.7377, lng:127.7385, note:'바다를 배경으로 한 컷' },
   { id:'spot_02', name:'연등천 산책길', lat:34.7396, lng:127.7319, note:'두 시장 사이를 잇는 개천 길' },
 ];
+// items: [가게 id, 키트에 들어가는 한입 메뉴]. 방문 순서는 판매처에서 가까운 순으로 자동 계산
 const KITS = [
-  { id:'kit_E', code:'E', name:'디저트 한입 키트', storageType:'mixed', itemStoreIds:['store_001','store_002','store_003'],
-    stops:[['store','store_001'],['store','store_002'],['spot','spot_photo_01'],['store','store_003']] },
-  { id:'kit_A', code:'A', name:'시장 한입 키트', storageType:'keep', sale:SALE_A, itemStoreIds:['store_004','store_005','store_006'],
-    stops:[['store','store_004'],['store','store_005'],['spot','spot_02'],['store','store_006']] },
+  { code:'A', group:'동네별', name:'서시장 족발·떡 한입', storageType:'mixed', sale:SALE_A,
+    items:[['store_008','족발 한 점'],['store_013','떡 한 조각'],['store_014','전·잡채 한 젓가락'],['store_015','돌산 갓김치 한 입']] },
+  { code:'A2', group:'동네별', name:'교동시장 찰밥·반찬 한입', storageType:'same_day', sale:SALE_K, spot:['spot_02', 2],
+    items:[['store_017','찰밥 한 숟갈·호박죽'],['store_018','집반찬 세 가지'],['store_019','서대회무침 한 입']] },
+  { code:'B', group:'동네별', name:'이순신광장 간식 한입', storageType:'same_day', sale:SALE, spot:['spot_photo_01', 5],
+    items:[['store_001','바게트버거 한 조각'],['store_003','도넛 반 개'],['store_002','딸기모찌'],['store_007','동백빵']] },
+  { code:'F', group:'음식별', name:'게장·갓김치 반찬 한입', storageType:'keep', sale:SALE_A,
+    items:[['store_011','간장게장 한 입'],['store_020','양념게장 한 입'],['store_015','돌산 갓김치'],['store_018','젓갈']] },
+  { code:'G', group:'음식별', name:'여수 빵집 한입', storageType:'mixed', sale:SALE,
+    items:[['store_001','쑥 초코파이'],['store_006','찹쌀꽈배기'],['store_007','동백빵'],['store_003','도넛']] },
+  { code:'I', group:'음식별', name:'여수 선물 과자 한입', storageType:'keep', sale:SALE,
+    items:[['store_005','약과'],['store_004','꼬북샌드'],['store_002','딸기모찌 (포장)'],['store_007','동백빵']] },
+  { code:'P', group:'음식별', name:'족발·곱창 고기 한입', storageType:'same_day', sale:SALE_A,
+    items:[['store_008','족발·머릿고기'],['store_009','곱창 한 점'],['store_001','바게트버거 한 조각']] },
+  { code:'Q', group:'음식별', name:'찰밥·떡 한입', storageType:'mixed', sale:SALE_K,
+    items:[['store_017','찰밥'],['store_013','떡'],['store_006','찹쌀꽈배기'],['store_005','약과']] },
+  { code:'R', group:'음식별', name:'전·잡채 한입', storageType:'same_day', sale:SALE_A,
+    items:[['store_014','전 3종·잡채'],['store_018','나물 반찬']] },
+  { code:'S', group:'음식별', name:'바다 한입', storageType:'mixed', sale:SALE_A, spot:['spot_photo_01', 6],
+    items:[['store_012','서대회 한 점'],['store_019','서대회무침'],['store_021','장어탕 한 국자'],['store_020','게장'],['store_016','건어물'],['store_022','돌문어 한 점']] },
+  { code:'T', group:'계절', name:'이번 계절 한입', storageType:'same_day', sale:SALE,
+    seasons:[
+      { name:'봄', months:[3,4,5], items:[['store_002','딸기모찌'],['store_001','쑥 초코파이']] },
+      { name:'여름', months:[6,7,8], items:[['store_010','콩국수 한 젓가락'],['store_001','쑥 아이스크림']] },
+      { name:'가을·겨울', months:[9,10,11,12,1,2], items:[['store_017','호박죽·녹두죽'],['store_021','장어탕 한 국자']] },
+    ] },
+  { code:'X', group:'랜덤', name:'오늘의 한입', random:true, storageType:'mixed', items:[] },
 ];
+// 계절 키트는 이번 달에 맞는 메뉴로 채움
+const SEASON = (() => { const t = KITS.find(k => k.seasons), m = new Date().getMonth() + 1, cur = t.seasons.find(x => x.months.includes(m)); t.items = cur.items; return cur.name; })();
+const kitStoreIds = k => k.items.map(([id]) => id);
 
 const $app = document.getElementById('app');
 const $status = document.getElementById('status');
@@ -117,14 +164,14 @@ function dist(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const leg = (a, b) => { const m = dist(a, b) * 1.3; return `도보 약 ${Math.max(1, Math.round(m / 67))}분 · ${Math.round(m / 10) * 10}m`; };
-const kakaoTo = p => `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+const kakaoTo = p => p.approx ? `https://map.kakao.com/link/search/${encodeURIComponent('여수 ' + p.name)}` : `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
 const kakaoWalk = pts => 'https://map.kakao.com/link/by/walk/' + pts.map(p => `${encodeURIComponent(p.name)},${p.lat},${p.lng}`).join('/');
 const sHref = s => '#store-' + s.id.slice(6);
 
 // 간이 지도: 판매처·가게·명소 좌표를 점으로 찍고, 코스는 점선으로 이음. 구역 이름은 가게 데이터의 area에서 옴
-const AREA_NAME = { A:'서시장·교동시장', B:'이순신광장' };
+const AREA_NAME = { A:'서시장', K:'교동시장', B:'이순신광장' };
 function miniMap(points, line, label) {
-  const all = [SALE, SALE_A, ...STORES, ...SPOTS], W = 400, H = 220, pad = 28;
+  const all = [SALE, SALE_A, SALE_K, ...STORES, ...SPOTS], W = 400, H = 220, pad = 28;
   const k = Math.cos(34.74 * Math.PI / 180);
   const xs = all.map(p => p.lng * k), ys = all.map(p => p.lat);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -152,6 +199,15 @@ const PIC = {
   dried: `<rect x="92" y="96" width="92" height="52" rx="18" fill="#b8875a" transform="rotate(-8 138 122)"/><rect x="140" y="104" width="92" height="52" rx="18" fill="#c99868" transform="rotate(6 186 130)"/><g stroke="#c9d1d6" stroke-width="5" stroke-linecap="round" fill="none"><path d="M84 152 q10 -8 22 -2"/><path d="M214 156 q12 -8 24 -2"/><path d="M232 98 q10 -8 22 -2"/></g>`,
   kimchi: `<path d="M96 112 h128 q-6 44 -64 46 q-58 -2 -64 -46z" fill="#fff" stroke="#5b7fa0" stroke-width="3"/><path d="M110 112 q20 -40 50 -28 q-10 20 -50 28z" fill="#3f7a3a"/><path d="M150 112 q24 -46 60 -22 q-18 22 -60 22z" fill="#c4372d"/><path d="M128 112 q16 -26 40 -16 q-6 12 -40 16z" fill="#d9573a"/>`,
   banchan: `<ellipse cx="160" cy="126" rx="76" ry="26" fill="#fff" stroke="#5b7fa0" stroke-width="3"/><ellipse cx="160" cy="116" rx="44" ry="22" fill="#e0662f"/><ellipse cx="160" cy="112" rx="30" ry="12" fill="#f08a4b"/><g stroke="#c84f24" stroke-width="4" stroke-linecap="round"><path d="M118 122 l-18 10"/><path d="M122 130 l-14 12"/><path d="M202 122 l18 10"/><path d="M198 130 l14 12"/></g><g fill="#c4372d"><circle cx="128" cy="138" r="3"/><circle cx="196" cy="140" r="3"/></g>`,
+  bread: `<rect x="92" y="104" width="136" height="36" rx="18" fill="#d39a55"/><path d="M112 112 l14 -6 M142 110 l14 -6 M172 110 l14 -6 M200 112 l12 -5" stroke="#b87c3a" stroke-width="4" stroke-linecap="round"/><rect x="98" y="130" width="124" height="7" fill="#5f9c3e"/><rect x="98" y="136" width="124" height="7" fill="#c94a2c"/>`,
+  donut: `<circle cx="160" cy="116" r="38" fill="#e4b46a"/><circle cx="160" cy="116" r="30" fill="none" stroke="#f6e2bb" stroke-width="5" stroke-dasharray="3 9"/><circle cx="160" cy="116" r="12" fill="#f8f3ec"/>`,
+  jokbal: `<path d="M92 132 q18 -40 52 -32 q-4 30 -52 32z" fill="#7a3f22"/><path d="M98 128 q16 -26 40 -22" stroke="#f1dcc4" stroke-width="5" fill="none"/><path d="M136 134 q18 -40 52 -32 q-4 30 -52 32z" fill="#86492a"/><path d="M142 130 q16 -26 40 -22" stroke="#f1dcc4" stroke-width="5" fill="none"/><path d="M180 136 q18 -40 52 -32 q-4 30 -52 32z" fill="#7a3f22"/><path d="M186 132 q16 -26 40 -22" stroke="#f1dcc4" stroke-width="5" fill="none"/>`,
+  rice: `<path d="M112 110 h96 q-4 36 -48 38 q-44 -2 -48 -38z" fill="#fff" stroke="#5b7fa0" stroke-width="3"/><ellipse cx="160" cy="110" rx="48" ry="14" fill="#8a5a6a"/><g fill="#5a3442"><circle cx="146" cy="108" r="3"/><circle cx="168" cy="112" r="3"/><circle cx="176" cy="106" r="3"/></g><rect x="218" y="120" width="30" height="20" rx="6" fill="#fff" stroke="#e7d7c4" stroke-width="2"/><rect x="72" y="122" width="30" height="20" rx="6" fill="#f2c9d4"/>`,
+  soup: `<path d="M100 104 h120 q-4 44 -60 46 q-56 -2 -60 -46z" fill="#fff" stroke="#5b7fa0" stroke-width="3"/><ellipse cx="160" cy="104" rx="60" ry="14" fill="#c8742f"/><path d="M130 104 q10 -6 20 0 M170 102 q10 -6 20 0" stroke="#e7a25c" stroke-width="3" fill="none"/><path d="M146 84 q-6 -10 0 -20 M168 84 q-6 -10 0 -20" stroke="#d9c6a4" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  fish: `<path d="M96 122 q64 -40 128 0 q-64 30 -128 0z" fill="#e9e2d6"/><path d="M114 120 q46 -22 92 0" stroke="#d24a35" stroke-width="12" stroke-linecap="round" fill="none"/><g fill="#3f7a3a"><circle cx="132" cy="112" r="4"/><circle cx="178" cy="108" r="4"/></g><g fill="#f4ead8"><circle cx="150" cy="116" r="2"/><circle cx="164" cy="112" r="2"/><circle cx="190" cy="118" r="2"/></g>`,
+  octopus: `<circle cx="160" cy="98" r="22" fill="#a34a5a"/><g stroke="#a34a5a" stroke-width="8" stroke-linecap="round" fill="none"><path d="M144 114 q-20 10 -30 26"/><path d="M152 118 q-6 14 -14 24"/><path d="M168 118 q6 14 14 24"/><path d="M176 114 q20 10 30 26"/></g><g fill="#f1d3d8"><circle cx="122" cy="132" r="2"/><circle cx="198" cy="132" r="2"/></g>`,
+  jeon: `<ellipse cx="126" cy="122" rx="40" ry="20" fill="#e2a948" stroke="#c98a2e" stroke-width="3"/><g fill="#4f8a3c"><circle cx="116" cy="118" r="4"/><circle cx="138" cy="126" r="3"/><circle cx="124" cy="128" r="3"/></g><path d="M176 128 q14 -24 30 -4 q12 -22 26 2 M180 136 q16 -20 30 -2 q12 -18 24 4" stroke="#8a5a3a" stroke-width="3" fill="none"/><g fill="#e07b39"><rect x="196" y="118" width="10" height="3"/><rect x="214" y="126" width="10" height="3"/></g>`,
+  camellia: `<g fill="#c62f3e"><circle cx="160" cy="94" r="16"/><circle cx="183" cy="110" r="16"/><circle cx="175" cy="136" r="16"/><circle cx="145" cy="136" r="16"/><circle cx="137" cy="110" r="16"/></g><circle cx="160" cy="116" r="20" fill="#d84a57"/><circle cx="160" cy="116" r="9" fill="#f5c542"/>`,
 };
 const picSvg = (s, label) => `<svg viewBox="0 0 320 200" role="img" aria-label="${esc(label)}"><rect width="320" height="200" fill="#f4ead8"/><rect y="150" width="320" height="50" fill="#ead9bd"/><ellipse cx="160" cy="160" rx="124" ry="22" fill="#d9c6a4" opacity=".6"/><ellipse cx="160" cy="150" rx="118" ry="30" fill="#fff"/><ellipse cx="160" cy="150" rx="98" ry="22" fill="#f8f3ec"/>${PIC[s.pic] || ''}</svg>`;
 const photo = (s, label) => s.photo ? `<img src="${esc(s.photo)}" alt="${esc(label)}" loading="lazy">` : picSvg(s, label);
@@ -183,7 +239,7 @@ function nearestOrder(start, stores) {
   }
   return out;
 }
-console.assert(nearestOrder(SALE, [byId(STORES,'store_004'), byId(STORES,'store_002')])[0].id === 'store_002', 'nearestOrder');
+console.assert(nearestOrder(SALE, [byId(STORES,'store_008'), byId(STORES,'store_002')])[0].id === 'store_002', 'nearestOrder');
 
 const KEY = 'yeosu-hanip.myLine';
 const loadMy = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -199,24 +255,26 @@ function reviewBlock(s) {
 
 // 가게 카드 QR → #store-001
 function storePage(s) {
-  const kits = KITS.filter(k => k.itemStoreIds.includes(s.id));
+  const kits = KITS.filter(k => !k.random && kitStoreIds(k).includes(s.id));
   const sale = (kits[0] && kits[0].sale) || SALE;
   $app.innerHTML = topBar() + `
-    <p class="eyebrow">방금 맛본 한입의 가게</p>
+    <p class="eyebrow">${s.recruit ? '키트에 함께할 가게를 찾고 있어요' : '방금 맛본 한입의 가게'}</p>
     <h1 tabindex="-1">${esc(s.name)}</h1>
     <div class="tags">${tag(s.storageType)}<span class="tag">대표 메뉴 · ${esc(s.mainMenu)}</span></div>
-    <figure class="photo">${photo(s, `${s.mainMenu} 그림`)}${s.photo ? '' : '<figcaption>예시 그림이에요. 실제 가게 사진으로 바뀔 예정이에요</figcaption>'}</figure>
+    <figure class="photo">${photo(s, `${s.mainMenu} 그림`)}${s.photo ? '' : '<figcaption>메뉴 그림이에요. 가게 사진으로 바뀔 예정이에요</figcaption>'}</figure>
     ${reviewBlock(s)}
     <h2>가게 위치</h2>
     ${mapBox('storeMap', `${s.name}와 판매처 위치 지도`)}
     <p class="muted" style="margin-top:12px">${esc(s.address)} · ${esc(sale.name.replace('판매처 · ', ''))} 판매처에서 ${leg(sale, s)}</p>
-    <div class="btns">
-      <a class="btn main" href="${kakaoTo(s)}" target="_blank" rel="noopener">카카오맵 길찾기</a>
+    ${s.approx ? `<p class="note">${s.recruit ? '섭외 전이라 지도 위치는 들어갈 시장 자리예요' : '지도에 등록되지 않은 가게라 위치는 대략이에요. 카카오맵에서 가게 이름으로 찾아 주세요'}</p>` : ''}
+    ${s.recruit ? '' : `<div class="btns">
+      <a class="btn main" href="${kakaoTo(s)}" target="_blank" rel="noopener">${s.approx ? '카카오맵에서 찾기' : '카카오맵 길찾기'}</a>
       <button class="btn" id="add" aria-pressed="false">내 라인에 담기</button>
-    </div>
+    </div>`}
     ${kits.length ? `<h2>이 가게가 들어간 관광 라인</h2>` + kits.map(k => `<a class="btn" href="#kit-${k.code}">${esc(k.name)} 라인 보기</a>`).join('') : ''}`;
   drawMap('storeMap', [{ ...sale, kind:'start' }, { ...s, kind:'store' }], false, `${s.name}와 판매처 위치 지도`);
   const add = document.getElementById('add');
+  if (!add) return;
   // 담긴 상태는 버튼 자체(aria-pressed, 문구)로 보여 줌
   const sync = () => { const on = loadMy().includes(s.id); add.setAttribute('aria-pressed', on); add.textContent = on ? '내 라인에 담김' : '내 라인에 담기'; };
   sync();
@@ -231,7 +289,7 @@ function storePage(s) {
 }
 
 const stopBody = p => p.kind === 'store'
-  ? `<a href="${sHref(p)}"><strong>${esc(p.name)}</strong></a><br><span class="muted">${esc(p.mainMenu)}</span>`
+  ? `<a href="${sHref(p)}"><strong>${esc(p.name)}</strong></a><br><span class="muted">${esc(p.menu || p.mainMenu)}</span>`
   : `<strong>${esc(p.name)}</strong>${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ''}`;
 // 이동 거리(leg)는 각 정거장 li 안 맨 위에 둠: ol의 자식은 li만
 function routeList(points, extra = () => '') {
@@ -242,14 +300,29 @@ function routeList(points, extra = () => '') {
     </li>`).join('') + `</ol>`;
 }
 
-// 키트 뒷면 QR → #kit-E
+// 키트 뒷면 QR → #kit-A. 방문 순서는 판매처에서 가까운 순, 명소는 정한 순번에 끼움
+function kitPoints(k) {
+  const sale = k.sale || SALE;
+  const stops = nearestOrder(sale, k.items.map(([id, menu]) => ({ ...byId(STORES, id), kind:'store', menu })));
+  if (k.spot) stops.splice(Math.min(k.spot[1] - 1, stops.length), 0, { ...byId(SPOTS, k.spot[0]), kind:'spot' }); // spot[1]번째 정거장으로 끼움
+  return [{ ...sale, kind:'start' }, ...stops];
+}
 function kitPage(k) {
-  const points = [{ ...(k.sale || SALE), kind:'start' }, ...k.stops.map(([type, id]) =>
-    type === 'store' ? { ...byId(STORES, id), kind:'store' } : { ...byId(SPOTS, id), kind:'spot' })];
+  if (k.random) {
+    $app.innerHTML = topBar() + `
+      <p class="eyebrow">랜덤박스</p>
+      <h1 tabindex="-1">${esc(k.name)}</h1>
+      <p>어떤 가게의 한입이 들어 있는지는 열어 봐야 알아요. 상자 속 가게 카드 QR을 찍으면 그 가게 위치와 한 줄 리뷰가 열려요.</p>
+      <p class="muted">들어갈 수 있는 음식: 빵·디저트, 족발·곱창, 찰밥·떡, 반찬, 바다 음식. 가게마다 고르게 들어가도록 섞어요</p>
+      <div class="btns"><a class="btn" href="#">다른 키트 둘러보기</a></div>`;
+    return;
+  }
+  const points = kitPoints(k);
   $app.innerHTML = topBar() + `
-    <p class="eyebrow">키트 ${k.code}</p>
+    <p class="eyebrow">${esc(k.group)} 키트${k.seasons ? ` · 지금은 ${esc(SEASON)} 메뉴` : ''}</p>
     <h1 tabindex="-1">${esc(k.name)}</h1>
     <div class="tags">${tag(k.storageType)}</div>
+    ${k.seasons ? `<p class="muted" style="margin-top:12px">${k.seasons.map(x => `${esc(x.name)}: ${x.items.map(([, m]) => esc(m)).join(', ')}`).join(' / ')}</p>` : ''}
     <h2>추천 관광 라인</h2>
     ${mapBox('kitMap', `${k.name} 추천 코스 지도, 정거장 ${points.length - 1}곳`)}
     ${routeList(points)}
@@ -258,9 +331,9 @@ function kitPage(k) {
       <a class="btn" href="#my">마음에 든 가게만 골라 내 라인 만들기</a>
     </div>
     <h2>키트 속 가게 카드</h2>
-    ${k.itemStoreIds.map(id => { const s = byId(STORES, id); return `
-      <div class="card"><div class="thumb-row"><div class="thumb">${photo(s, `${s.mainMenu} 그림`)}</div>
-        <div><a href="${sHref(s)}"><strong>${esc(s.name)}</strong></a><div class="tags" style="margin-top:4px">${tag(s.storageType)}</div></div></div>
+    ${k.items.map(([id, menu]) => { const s = byId(STORES, id); return `
+      <div class="card"><div class="thumb-row"><div class="thumb">${photo(s, `${menu} 그림`)}</div>
+        <div><a href="${sHref(s)}"><strong>${esc(s.name)}</strong></a><div class="muted">${esc(menu)}</div><div class="tags" style="margin-top:4px">${tag(s.storageType)}</div></div></div>
       ${reviewBlock(s)}</div>`; }).join('')}`;
   drawMap('kitMap', points, true, `${k.name} 추천 코스 지도`);
 }
@@ -337,14 +410,14 @@ function myPage() {
   };
 }
 
-// 첫 화면 (안내 부스용): QR 이미지와 바로 가기
+// 첫 화면 (안내 부스용): 키트 목록과 QR
 const qrFig = (hash, label) => `<figure><img src="qr/${hash.slice(1)}.png" alt="${esc(label)} QR 코드" loading="lazy" decoding="async" width="492" height="622"><a href="${hash}">${esc(label)} 열기</a></figure>`;
 function homePage() {
+  const groups = [...new Set(KITS.map(k => k.group))];
   $app.innerHTML = topBar() + `
-    <h1 tabindex="-1">여수 한입 QR</h1>
-    <p class="muted">휴대폰 카메라로 찍으면 바로 열려요. 키트 뒷면 QR은 추천 관광 라인, 가게 카드 QR은 가게 위치와 한 줄 리뷰로 연결돼요.</p>
-    <h2>키트 뒷면 QR</h2>
-    <div class="qr-grid">${KITS.map(k => qrFig('#kit-' + k.code, k.name)).join('')}</div>
+    <h1 tabindex="-1">여수 한입</h1>
+    <p class="muted">여수 원도심 가게들의 대표 음식을 한입씩 담은 키트예요. 키트 뒷면 QR은 추천 관광 라인으로, 가게 카드 QR은 가게 위치와 한 줄 리뷰로 연결돼요.</p>
+    ${groups.map(g => `<h2>${esc(g)} 키트</h2><div class="qr-grid">${KITS.filter(k => k.group === g).map(k => qrFig('#kit-' + k.code, k.name)).join('')}</div>`).join('')}
     <h2>가게 카드 QR</h2>
     <div class="qr-grid">${STORES.map(s => qrFig(sHref(s), s.name)).join('')}</div>
     <h2>내 라인 QR</h2>
