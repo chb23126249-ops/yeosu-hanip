@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="여수 한입 로고">
+  <defs>
+    <clipPath id="r"><rect width="120" height="120" rx="28"/></clipPath>
+    <mask id="bite"><rect width="120" height="120" fill="#fff"/><circle cx="85" cy="33" r="13" fill="#000"/></mask>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="120" height="120" fill="#0f3a5c"/>
+    <circle cx="60" cy="54" r="32" fill="#e2563b" mask="url(#bite)"/>
+    <path d="M-10 70q17.5-10 35 0t35 0 35 0 35 0V130H-10z" fill="#8fcbe3"/>
+    <path d="M-10 86q17.5-10 35 0t35 0 35 0 35 0V130H-10z" fill="#1d6f9f"/>
+    <path d="M-10 102q17.5-10 35 0t35 0 35 0 35 0V130H-10z" fill="#164f78"/>
+  </g>
+</svg>

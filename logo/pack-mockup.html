@@ -1,0 +1,39 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1500px;height:1100px;position:relative;overflow:hidden;font-family:"Malgun Gothic","Pretendard",sans-serif;background:radial-gradient(ellipse at 50% 40%,#f3ece0 0,#e4d8c4 100%)}
+.title{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:30px;color:#6b7a85;letter-spacing:.04em}
+.box{position:absolute;left:150px;top:110px;width:1200px;height:880px;border-radius:56px;background:#d6b98c;box-shadow:0 40px 60px rgba(60,40,10,.35),0 6px 0 #b99a6a inset}
+.inner{position:absolute;left:36px;top:36px;right:36px;bottom:36px;border-radius:40px;background:#efe3cc;box-shadow:inset 0 10px 24px rgba(80,55,20,.3)}
+.wells{position:absolute;left:36px;right:36px;top:60px;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}
+.well{width:320px;height:320px;border-radius:50%;background:#e2d3b6;box-shadow:inset 0 10px 22px rgba(80,55,20,.4);display:grid;place-items:center}
+.food{width:260px;height:260px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.95);font-size:104px;font-weight:700;box-shadow:0 12px 20px rgba(0,0,0,.3),inset -16px -20px 30px rgba(0,0,0,.2),inset 14px 14px 26px rgba(255,255,255,.28)}
+.lid{position:absolute;inset:0;border-radius:56px;background:linear-gradient(115deg,rgba(255,255,255,.34) 0,rgba(255,255,255,0) 28%,rgba(255,255,255,0) 55%,rgba(255,255,255,.2) 62%,rgba(255,255,255,0) 72%);pointer-events:none;border:2px solid rgba(255,255,255,.5)}
+.band{position:absolute;left:-18px;right:-18px;top:470px;height:360px;background:#fff;border-radius:14px;box-shadow:0 14px 26px rgba(40,30,10,.35);border-top:14px solid #0f3a5c;border-bottom:14px solid #e2563b}
+.band .head{position:absolute;left:48px;top:14px;display:flex;align-items:center;gap:16px}
+.band .head img{width:56px;height:56px}
+.band .head b{font-size:34px;color:#0f3a5c;letter-spacing:-.02em}
+.band .head b span{color:#e2563b}
+.band .tip{position:absolute;right:48px;top:24px;font-size:22px;color:#6b7a85}
+.qrs{position:absolute;left:54px;right:54px;top:72px;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}
+.qrs div{display:flex;flex-direction:column;align-items:center}
+.qrs img{width:176px;height:auto;display:block;border:2px solid #0f3a5c;border-radius:18px}
+.qrs span{font-size:24px;color:#1b2a35;margin-top:8px;font-weight:700}
+</style>
+<div class="title">여수 한입 키트 · 3구 포장 시안 (위에서 본 모습)</div>
+<div class="box"><div class="inner"></div>
+ <div class="wells">
+  <div class="well"><div class="food" style="background:radial-gradient(circle at 35% 30%,hsl(345 60% 55%),hsl(345 55% 36%))">삼</div></div>
+  <div class="well"><div class="food" style="background:radial-gradient(circle at 35% 30%,hsl(150 55% 52%),hsl(150 55% 32%))">쑥</div></div>
+  <div class="well"><div class="food" style="background:radial-gradient(circle at 35% 30%,hsl(10 60% 52%),hsl(10 55% 32%))">여</div></div>
+ </div>
+ <div class="lid"></div>
+ <div class="band">
+  <div class="head"><img src="mark.svg"><b>여수 달콤 <span>세트</span></b></div>
+  <div class="tip">QR을 찍으면 가게 위치와 한 줄 리뷰가 열려요</div>
+  <div class="qrs">
+   <div><img src="../qr/store-002.png"><span>딸기모찌</span></div>
+   <div><img src="../qr/store-001.png"><span>쑥초코파이</span></div>
+   <div><img src="../qr/store-007.png"><span>동백빵</span></div>
+  </div>
+ </div>
+</div>

@@ -17,6 +17,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:2px}
 /* 1080x1920 고정 캔버스를 화면에 맞춰 축소 */
 #stage{width:1080px;height:1920px;background:var(--sand);position:relative;transform-origin:center center;display:flex;flex-direction:column;overflow:hidden;flex:none}
 header{height:150px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 48px;flex:none}
+.brand{display:flex;align-items:center;gap:24px}.brand img{display:block;height:118px;width:auto}
 header h1{font-size:52px;font-weight:700;letter-spacing:-.02em}
 header p{font-size:26px;opacity:.75;margin-top:6px}
 .reset{font-size:28px;padding:16px 28px;border:2px solid rgba(255,255,255,.4);border-radius:16px;color:#fff;min-height:64px}
@@ -88,7 +89,7 @@ header p{font-size:26px;opacity:.75;margin-top:6px}
 <body>
 <div id="stage">
   <header>
-    <div><h1>여수 한입 키트</h1><p>원도심 가게의 한입을 3구 그릇에 담아 가세요</p></div>
+    <div class="brand"><img src="logo/kiosk-logo.png" width="120" height="123" alt="여수 한입 로고"><div><h1>여수 한입</h1><p>원도심 가게의 한입을 3구 그릇에 담아 가세요</p></div></div>
     <button class="reset" id="home">처음으로</button>
   </header>
   <div class="modes" role="tablist"><button class="mode" role="tab" data-m="custom">3구 여수 한입</button><button class="mode" role="tab" data-m="rec">추천 여수 한입</button></div>
@@ -119,7 +120,7 @@ const ITEMS=[
  {id:'hamel',n:'하멜샌드',s:'쿠키 샌드',p:1100,c:'빵',h:25},
  {id:'kobuk',n:'꼬북샌드',s:'거북이 샌드',p:1300,c:'빵',h:95},
  {id:'baek',n:'여수 동백빵',s:'동백 모양 꿀빵',p:700,c:'빵',h:10},
- {id:'kkul',n:'사랑빵집 꿀빵',s:'여수 꿀빵',p:2400,c:'빵',h:40},
+ {id:'kkul',n:'사랑빵집 꿀빵',s:'여수 꿀빵',p:400,c:'빵',h:40},
  {id:'dolge',n:'돌게빵',s:'게 모양 빵',p:1500,c:'빵',h:5},
  {id:'mochi',n:'삼대옥 딸기모찌',s:'딸기 한 알 모찌',p:2100,c:'떡',h:345},
  {id:'yak',n:'귀감 약과',s:'진남 약과',p:1500,c:'떡',h:30},
