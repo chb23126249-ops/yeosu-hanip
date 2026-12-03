@@ -20,9 +20,12 @@ header{height:150px;background:var(--navy);color:#fff;display:flex;align-items:c
 header h1{font-size:52px;font-weight:700;letter-spacing:-.02em}
 header p{font-size:26px;opacity:.75;margin-top:6px}
 .reset{font-size:28px;padding:16px 28px;border:2px solid rgba(255,255,255,.4);border-radius:16px;color:#fff;min-height:64px}
-.guide{height:96px;background:var(--sea-soft);display:flex;align-items:center;gap:20px;padding:0 48px;font-size:30px;color:var(--navy);flex:none}
+.modes{display:flex;gap:12px;padding:20px 48px 0;background:var(--sea-soft);flex:none}
+.mode{flex:1;height:96px;border-radius:24px 24px 0 0;font-size:36px;font-weight:700;background:#cfe0ea;color:var(--navy)}
+.mode[aria-selected=true]{background:var(--navy);color:#fff}
+.guide{height:84px;background:var(--sea-soft);display:flex;align-items:center;gap:20px;padding:0 48px;font-size:30px;color:var(--navy);flex:none}
 .guide b{background:var(--navy);color:#fff;border-radius:999px;padding:6px 20px;font-size:26px;font-weight:600}
-.tabs{display:flex;gap:12px;padding:24px 48px 16px;flex:none}
+.tabs[hidden]{display:none}.tabs{display:flex;gap:12px;padding:24px 48px 16px;flex:none}
 .tab{flex:1;height:84px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:30px;font-weight:600;color:var(--muted)}
 .tab[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
 .menu{flex:1;overflow-y:auto;padding:8px 48px 24px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start;scrollbar-width:none}
@@ -88,7 +91,8 @@ header p{font-size:26px;opacity:.75;margin-top:6px}
     <div><h1>여수 한입 키트</h1><p>원도심 가게의 한입을 3구 그릇에 담아 가세요</p></div>
     <button class="reset" id="home">처음으로</button>
   </header>
-  <div class="guide"><b>3구 커스텀</b><span>세트로 담거나 메뉴마다 1개씩 골라요. 3칸씩 알아서 담아 드려요</span></div>
+  <div class="modes" role="tablist"><button class="mode" role="tab" data-m="custom">3구 여수 한입</button><button class="mode" role="tab" data-m="rec">추천 여수 한입</button></div>
+  <div class="guide" id="guide"></div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="menu" id="menu"></div>
   <section class="order" aria-label="주문 내역">
@@ -132,23 +136,32 @@ const SETS=[
  {n:'시장 간식 세트',s:'만두·꽈배기·김밥',ids:['mandu','kkwa','gimbap']},
  {n:'든든 한입 세트',s:'버거 둘에 샌드 하나',ids:['baguette','burger','kobuk']},
 ];
-const CATS=[['추천','추천'],['전체',null],['빵·구움과자','빵'],['떡·전통','떡'],['분식·간식','간식'],['버거','버거']];
+const CATS=[['전체',null],['빵·구움과자','빵'],['떡·전통','떡'],['분식·간식','간식'],['버거','버거']];
 const MAX=30, won=n=>n.toLocaleString('ko-KR')+'원';
 const col=i=>`hsl(${i.h} 55% 42%)`;
-const cart={}; let cat='추천';
+const cart={}, picked=new Set(); let cat=null,mode='custom';
 const $=id=>document.getElementById(id);
-const qty=id=>cart[id]||0;
-const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
-const sum=()=>ITEMS.reduce((a,i)=>a+i.p*qty(i.id),0);
+const price=id=>ITEMS.find(i=>i.id==id).p;
+const inSet=id=>[...picked].some(k=>SETS[k].ids.includes(id));
+const qty=id=>(cart[id]||inSet(id))?1:0; // 담긴 메뉴 여부(낱개+세트)
+const loose=()=>Object.keys(cart).length;
+const count=()=>loose()+3*picked.size;
+const sum=()=>Object.keys(cart).reduce((a,id)=>a+price(id),0)+[...picked].reduce((a,k)=>a+setPrice(SETS[k]),0);
+const blank=()=>(3-loose()%3)%3;
 const say=t=>{$('live').textContent=t};
 
+function renderMode(){
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
+  $('tabs').hidden=mode==='rec';
+  $('guide').innerHTML=mode==='rec'?'<span>여수 한입 세트를 한 번에 담아요. 3구 그릇 1개 분량이에요</span>':'<span>메뉴마다 1개씩 골라요. 3칸씩 알아서 담아 드려요</span>';
+}
 function renderTabs(){
   $('tabs').innerHTML=CATS.map(([l,k])=>`<button class="tab" role="tab" aria-selected="${cat===k}" data-k="${k??''}">${l}</button>`).join('');
 }
-const setOn=S=>S.ids.every(id=>qty(id));
+const setOn=S=>picked.has(SETS.indexOf(S));
 const setPrice=S=>S.ids.reduce((a,id)=>a+ITEMS.find(i=>i.id==id).p,0);
 function renderMenu(){
-  if(cat==='추천'){
+  if(mode==='rec'){
     $('menu').innerHTML=SETS.map((S,k)=>{const its=S.ids.map(id=>ITEMS.find(i=>i.id==id));return `
     <button class="card set" data-set="${k}" data-q="${setOn(S)?1:0}" aria-label="${S.n} ${won(setPrice(S))} ${setOn(S)?'빼기':'담기'}">
       <span class="dots">${its.map(i=>`<span class="dot sm" style="background:${col(i)}">${i.n.replace('여수당 ','').replace('사랑빵집 ','').charAt(0)}</span>`).join('')}</span>
@@ -164,47 +177,63 @@ function renderMenu(){
      <span class="badge" ${qty(i.id)?'':'hidden'}>담김</span>
    </button>`).join('');
 }
+const ini=i=>i.n.replace('여수당 ','').replace('사랑빵집 ','').charAt(0);
 function renderOrder(){
-  const flat=[]; ITEMS.forEach(i=>{for(let k=0;k<qty(i.id);k++)flat.push(i)});
-  const n=flat.length, trays=Math.ceil(n/3), blank=trays*3-n;
+  const flat=ITEMS.filter(i=>cart[i.id]);
+  const lt=Math.ceil(flat.length/3), n=count(), trays=picked.size+lt, bl=blank();
   $('cnt').textContent=n+'개';
-  $('trayInfo').textContent=n?`3구 그릇 ${trays}개${blank?` · 빈 칸 ${blank}`:''}`:'그릇 0개';
-  $('trays').innerHTML=n?Array.from({length:trays},(_,t)=>`
-    <div class="tray"><h3>그릇 ${t+1}</h3><div class="slots">${[0,1,2].map(s=>{const it=flat[t*3+s];
-      return it?`<div class="slot on" style="background:${col(it)}" title="${it.n}">${it.n.replace('여수당 ','').replace('사랑빵집 ','').charAt(0)}</div>`:`<div class="slot"></div>`}).join('')}</div></div>`).join('')
-    :'<div class="empty">메뉴를 눌러 한입을 담아 보세요</div>';
-  $('lines').innerHTML=ITEMS.filter(i=>qty(i.id)).map(i=>`
+  $('trayInfo').textContent=n?`3구 그릇 ${trays}개${bl?` · 빈 칸 ${bl}`:''}`:'그릇 0개';
+  const slot=it=>it?`<div class="slot on" style="background:${col(it)}" title="${it.n}">${ini(it)}</div>`:`<div class="slot"></div>`;
+  const setTrays=[...picked].map(k=>`<div class="tray"><h3>${SETS[k].n}</h3><div class="slots">${SETS[k].ids.map(id=>slot(ITEMS.find(i=>i.id==id))).join('')}</div></div>`);
+  const looseTrays=Array.from({length:lt},(_,t)=>`<div class="tray"><h3>그릇 ${picked.size+t+1}</h3><div class="slots">${[0,1,2].map(x=>slot(flat[t*3+x])).join('')}</div></div>`);
+  $('trays').innerHTML=n?setTrays.concat(looseTrays).join(''):'<div class="empty">메뉴를 눌러 한입을 담아 보세요</div>';
+  $('lines').innerHTML=[...picked].map(k=>`
+    <div class="ln"><span class="t">${SETS[k].n} 1개</span>
+    <span class="qty"><button data-set="${k}" aria-label="${SETS[k].n} 빼기">빼기</button></span>
+    <span class="p">${won(setPrice(SETS[k]))}</span></div>`).join('')+flat.map(i=>`
     <div class="ln"><span class="t">${i.n}</span>
-    <span class="qty"><button data-d="-1" data-id="${i.id}" aria-label="${i.n} 빼기">빼기</button></span>
-    <span class="p">${won(i.p*qty(i.id))}</span></div>`).join('');
+    <span class="qty"><button data-id="${i.id}" aria-label="${i.n} 빼기">빼기</button></span>
+    <span class="p">${won(i.p)}</span></div>`).join('');
   $('total').textContent=won(sum());
   $('go').disabled=!n;
 }
-function renderCards(){if(cat==='추천')return renderMenu();document.querySelectorAll('.card:not(.set)').forEach(b=>{const q=qty(b.dataset.id);b.dataset.q=q;const g=b.querySelector('.badge');g.hidden=!q})}
-function change(id,d){
-  const q=qty(id)+d;
-  if(d>0&&count()>=MAX){say(`한 번에 ${MAX}개까지 담을 수 있어요`);return}
-  if(q<=0)delete cart[id];else cart[id]=q;
-  renderCards();renderOrder();
-  const it=ITEMS.find(i=>i.id===id);say(`${it.n} ${qty(id)?'담음':'뺌'}, 총 ${won(sum())}`);
+function renderCards(){if(mode==='rec')return renderMenu();document.querySelectorAll('.card:not(.set)').forEach(b=>{const q=qty(b.dataset.id);b.dataset.q=q;const g=b.querySelector('.badge');g.hidden=!q})}
+function warn(msg){
+  $('sheet').innerHTML=`<h2>${msg}</h2><button class="cancel" id="ok" style="margin-top:24px">확인</button>`;
+  $('modal').hidden=false;$('ok').focus();say(msg);
 }
-function reset(){for(const k in cart)delete cart[k];cat='추천';$('modal').hidden=true;renderTabs();renderMenu();renderOrder();$('menu').scrollTop=0}
+function add(id){
+  if(count()>=MAX){warn(`한 번에 ${MAX}개까지 담을 수 있어요`);return}
+  cart[id]=1;renderCards();renderOrder();say(`${ITEMS.find(i=>i.id==id).n} 담음, 총 ${won(sum())}`);
+}
+function removeId(id){delete cart[id];renderCards();renderOrder();say(`${ITEMS.find(i=>i.id==id).n} 뺌, 총 ${won(sum())}`)}
+function reset(){for(const k in cart)delete cart[k];picked.clear();cat=null;mode='custom';$('modal').hidden=true;renderMode();renderTabs();renderMenu();renderOrder();$('menu').scrollTop=0}
 
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.k||null;renderTabs();renderMenu();$('menu').scrollTop=0};
 $('menu').onclick=e=>{const b=e.target.closest('.card');if(!b)return;
-  if(b.dataset.set!==undefined){const S=SETS[b.dataset.set],on=setOn(S);S.ids.forEach(id=>{if(on)delete cart[id];else cart[id]=1});renderMenu();renderOrder();say(`${S.n} ${on?'뺌':'담음'}, 총 ${won(sum())}`);return}
-  change(b.dataset.id,qty(b.dataset.id)?-1:1)};
-$('lines').onclick=e=>{const b=e.target.closest('button');if(b)change(b.dataset.id,+b.dataset.d)};
-$('clear').onclick=()=>{if(count()){for(const k in cart)delete cart[k];renderCards();renderOrder()}};
+  if(b.dataset.set!==undefined){
+    const k=+b.dataset.set,S=SETS[k];
+    if(picked.has(k))return warn('같은 세트는 1개씩만 담을 수 있어요');
+    if(S.ids.some(qty))return warn('이미 담은 메뉴가 들어 있어서 이 세트는 담을 수 없어요');
+    if(count()+3>MAX)return warn(`한 번에 ${MAX}개까지 담을 수 있어요`);
+    picked.add(k);renderMenu();renderOrder();say(`${S.n} 담음, 총 ${won(sum())}`);return}
+  if(qty(b.dataset.id))return warn('같은 메뉴는 1개씩만 담을 수 있어요');
+  add(b.dataset.id)};
+$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.set!==undefined){picked.delete(+b.dataset.set);renderCards();renderOrder();say(`세트 뺌, 총 ${won(sum())}`)}
+  else removeId(b.dataset.id)};
+$('clear').onclick=()=>{if(count()){for(const k in cart)delete cart[k];picked.clear();renderCards();renderOrder()}};
+document.querySelector('.modes').onclick=e=>{const b=e.target.closest('.mode');if(!b||b.dataset.m===mode)return;mode=b.dataset.m;renderMode();renderMenu();$('menu').scrollTop=0};
 $('home').onclick=reset;
 $('go').onclick=()=>{
-  const n=count(),t=Math.ceil(n/3);
+  if(blank())return warn('3구를 모두 채워야 결제할 수 있어요');
+  const n=count(),t=n/3;
   $('sheet').innerHTML=`<h2>결제 방법을 선택해 주세요</h2><p>한입 ${n}개 · 3구 그릇 ${t}개</p><div class="sum">${won(sum())}</div>
   <div class="methods"><button data-pay>신용·체크카드</button><button data-pay>간편결제</button></div><button class="cancel" id="cancel">돌아가기</button>`;
   $('modal').hidden=false;$('sheet').querySelector('button').focus();
 };
 $('sheet').onclick=e=>{
-  if(e.target.id==='cancel'){$('modal').hidden=true;return}
+  if(e.target.id==='cancel'||e.target.id==='ok'){$('modal').hidden=true;return}
   if(e.target.dataset.pay!==undefined){
     const no=String(Math.floor(Math.random()*90)+10);
     $('sheet').innerHTML=`<h2>결제가 완료됐어요</h2><p>번호표를 확인해 주세요</p><div class="no">${no}</div><p>잠시 후 처음 화면으로 돌아가요</p><div class="demo">시연용 화면입니다. 실제 결제는 이루어지지 않습니다</div>`;
