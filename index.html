@@ -96,7 +96,6 @@ const STORES = [
   st('store_007','B','여수 동백빵','동백꽃 모양 화과자','이순신광장 근처',34.7391,127.7366,'keep','camellia',{ approx:true }),
   st('store_008','A','동춘족발','족발·머릿고기','여수시 서교2길 (서시장)',34.7415056,127.7287762,'same_day','jokbal'),
   st('store_009','A','덕양곱창','곱창','여수시 서교6길 (서시장)',34.7420972,127.728576,'same_day','jokbal'),
-  st('store_010','A','친구네분식','분식·여름 콩국수','여수시 서교2길 (서시장)',34.7415107,127.7286175,'same_day','soup'),
   st('store_011','A','로타리식당','게장백반','여수시 서교3길 (서시장)',34.7414129,127.7275172,'keep','banchan'),
   st('store_012','A','개도집','서대회','여수시 남산북6길 (서교동)',34.7389861,127.7284871,'same_day','fish'),
   st('store_013','A','여천방앗간','떡','서시장 안',34.7418,127.7291,'same_day','rice',{ approx:true }),
@@ -112,16 +111,9 @@ const STORES = [
 ];
 const SPOTS = [
   { id:'spot_photo_01', name:'종포해양공원 포토 스팟', lat:34.7377, lng:127.7385, note:'바다를 배경으로 한 컷' },
-  { id:'spot_02', name:'연등천 산책길', lat:34.7396, lng:127.7319, note:'두 시장 사이를 잇는 개천 길' },
 ];
 // items: [가게 id, 키트에 들어가는 한입 메뉴]. 방문 순서는 판매처에서 가까운 순으로 자동 계산
 const KITS = [
-  { code:'A', group:'동네별', name:'서시장 족발·떡 한입', storageType:'mixed', sale:SALE_A,
-    items:[['store_008','족발 한 점'],['store_013','떡 한 조각'],['store_014','전·잡채 한 젓가락'],['store_015','돌산 갓김치 한 입']] },
-  { code:'A2', group:'동네별', name:'교동시장 찰밥·반찬 한입', storageType:'same_day', sale:SALE_K, spot:['spot_02', 2],
-    items:[['store_017','찰밥 한 숟갈·호박죽'],['store_018','집반찬 세 가지'],['store_019','서대회무침 한 입']] },
-  { code:'B', group:'동네별', name:'이순신광장 간식 한입', storageType:'same_day', sale:SALE, spot:['spot_photo_01', 5],
-    items:[['store_001','바게트버거 한 조각'],['store_003','도넛 반 개'],['store_002','딸기모찌'],['store_007','동백빵']] },
   { code:'F', group:'음식별', name:'게장·갓김치 반찬 한입', storageType:'keep', sale:SALE_A,
     items:[['store_011','간장게장 한 입'],['store_020','양념게장 한 입'],['store_015','돌산 갓김치'],['store_018','젓갈']] },
   { code:'G', group:'음식별', name:'여수 빵집 한입', storageType:'mixed', sale:SALE,
@@ -136,16 +128,7 @@ const KITS = [
     items:[['store_014','전 3종·잡채'],['store_018','나물 반찬']] },
   { code:'S', group:'음식별', name:'바다 한입', storageType:'mixed', sale:SALE_A, spot:['spot_photo_01', 6],
     items:[['store_012','서대회 한 점'],['store_019','서대회무침'],['store_021','장어탕 한 국자'],['store_020','게장'],['store_016','건어물'],['store_022','돌문어 한 점']] },
-  { code:'T', group:'계절', name:'이번 계절 한입', storageType:'same_day', sale:SALE,
-    seasons:[
-      { name:'봄', months:[3,4,5], items:[['store_002','딸기모찌'],['store_001','쑥 초코파이']] },
-      { name:'여름', months:[6,7,8], items:[['store_010','콩국수 한 젓가락'],['store_001','쑥 아이스크림']] },
-      { name:'가을·겨울', months:[9,10,11,12,1,2], items:[['store_017','호박죽·녹두죽'],['store_021','장어탕 한 국자']] },
-    ] },
-  { code:'X', group:'랜덤', name:'오늘의 한입', random:true, storageType:'mixed', items:[] },
 ];
-// 계절 키트는 이번 달에 맞는 메뉴로 채움
-const SEASON = (() => { const t = KITS.find(k => k.seasons), m = new Date().getMonth() + 1, cur = t.seasons.find(x => x.months.includes(m)); t.items = cur.items; return cur.name; })();
 const kitStoreIds = k => k.items.map(([id]) => id);
 
 const $app = document.getElementById('app');
@@ -255,7 +238,7 @@ function reviewBlock(s) {
 
 // 가게 카드 QR → #store-001
 function storePage(s) {
-  const kits = KITS.filter(k => !k.random && kitStoreIds(k).includes(s.id));
+  const kits = KITS.filter(k => kitStoreIds(k).includes(s.id));
   const sale = (kits[0] && kits[0].sale) || SALE;
   $app.innerHTML = topBar() + `
     <p class="eyebrow">${s.recruit ? '키트에 함께할 가게를 찾고 있어요' : '방금 맛본 한입의 가게'}</p>
@@ -308,21 +291,11 @@ function kitPoints(k) {
   return [{ ...sale, kind:'start' }, ...stops];
 }
 function kitPage(k) {
-  if (k.random) {
-    $app.innerHTML = topBar() + `
-      <p class="eyebrow">랜덤박스</p>
-      <h1 tabindex="-1">${esc(k.name)}</h1>
-      <p>어떤 가게의 한입이 들어 있는지는 열어 봐야 알아요. 상자 속 가게 카드 QR을 찍으면 그 가게 위치와 한 줄 리뷰가 열려요.</p>
-      <p class="muted">들어갈 수 있는 음식: 빵·디저트, 족발·곱창, 찰밥·떡, 반찬, 바다 음식. 가게마다 고르게 들어가도록 섞어요</p>
-      <div class="btns"><a class="btn" href="#">다른 키트 둘러보기</a></div>`;
-    return;
-  }
   const points = kitPoints(k);
   $app.innerHTML = topBar() + `
-    <p class="eyebrow">${esc(k.group)} 키트${k.seasons ? ` · 지금은 ${esc(SEASON)} 메뉴` : ''}</p>
+    <p class="eyebrow">${esc(k.group)} 키트</p>
     <h1 tabindex="-1">${esc(k.name)}</h1>
     <div class="tags">${tag(k.storageType)}</div>
-    ${k.seasons ? `<p class="muted" style="margin-top:12px">${k.seasons.map(x => `${esc(x.name)}: ${x.items.map(([, m]) => esc(m)).join(', ')}`).join(' / ')}</p>` : ''}
     <h2>추천 관광 라인</h2>
     ${mapBox('kitMap', `${k.name} 추천 코스 지도, 정거장 ${points.length - 1}곳`)}
     ${routeList(points)}
